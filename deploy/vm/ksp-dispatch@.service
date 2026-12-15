@@ -1,0 +1,12 @@
+[Unit]
+Description=kindle-spot-price: start the GitHub workflow (force=%i)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# no fixed user needed: a throwaway one per run, no access to anything else
+DynamicUser=yes
+EnvironmentFile=/etc/kindle-spot-price/env
+LoadCredential=token:/etc/kindle-spot-price/token
+ExecStart=/usr/local/bin/ksp-dispatch %i

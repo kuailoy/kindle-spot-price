@@ -35,7 +35,7 @@
 
 电价提前一天就确定了，所以尽量让 Kindle 不用联网：
 
-1. **云端提前生成**：每天 14:23 到 21:23 之间，GitHub Actions 每小时运行一次，为今天和明天的每个小时各画一张图，发布到 GitHub Pages。不需要自己的服务器。GitHub 的定时任务可能推迟或跳过，所以多安排几次，只要有一次成功就够了
+1. **云端提前生成**：每天 16:30（芬兰时间）由外部定时器启动 GitHub Actions（这一次不做检查，直接生成），为今天和明天的每个小时各画一张图，发布到 GitHub Pages。17:30、19:00、21:00 和第二天 06:30 再各检查一次：线上的 `frames/manifest.txt` 里图已经齐了就直接跳过，缺图才重新生成。不使用 GitHub 自带的定时任务，因为它经常推迟十几个小时甚至不跑
 2. **Kindle 每天下载一次**：晚上 18 点后连着 Wi-Fi 时，下载明天的图，删掉前一天的
 3. **整点离线换图**：每到整点，把对应的图复制到锁屏，不需要联网
 4. **锁屏期间定时唤醒**：硬件闹钟每个整点把休眠中的 Kindle 叫醒（默认 7 点到 22 点，23 点到 7 点不打扰），1 秒左右刷新锁屏，然后自己睡回去。不开 Wi-Fi，也不会进入主界面
@@ -52,6 +52,7 @@
 2. 仓库 **Settings → Pages**，**Source** 选 **GitHub Actions**
 3. **Actions → Update price image → Run workflow**，手动运行一次
 4. 约一分钟后，网址是 `https://<你的用户名>.github.io/kindle-spot-price/`（最近一次生成的图 `kindle.png`，每小时的图在 `frames/` 里）
+5. 配置每天启动 workflow 的外部定时器（workflow 里没有 GitHub 定时任务）。Linux VM 上的做法见 [deploy/vm/README.md](../deploy/vm/README.md)（英文），其他平台见 [update-strategy.md → The external timer](update-strategy.md#the-external-timer)
 
 ### 第二步：Kindle
 
@@ -121,10 +122,11 @@ kindle/
 
 ## 目前的限制
 
-- Kindle 锁屏后会深度休眠，后台脚本也会暂停，所以锁屏显示的是**锁屏那个小时**的图，右上角的小时能看出是哪一张。
-- 下一步计划：锁屏期间每小时自动醒几秒，用本地已有的图刷新屏幕，再睡回去，不需要开 Wi-Fi。
+- 锁屏期间的整点唤醒不开 Wi-Fi，只用本地已有的图换图，不下载。新图要等下次解锁、连着 Wi-Fi 时才会下载：如果头天晚上没解锁过，第二天早上锁屏会停在前一天最后一张图，直到解锁一次
+- 每次整点唤醒后，系统要等约 95 秒才重新休眠，一天大约多耗 1% 电量。从日志看，每天总共掉电约 3%
+- Kindle 重启后不会自动恢复，需要在书库里再点一次 **Lockscreen ON**
 
 ## 注意
 
-- GitHub 的仓库如果 60 天没有任何活动，定时任务会被暂停，GitHub 会发邮件通知，到 Actions 页面重新启用即可。
+- workflow 里没有 GitHub 定时任务，没配外部定时器的话，只会在 push 或手动点 **Run workflow** 时运行。外部定时器的配置见 [deploy/vm/README.md](../deploy/vm/README.md)。
 - 越狱有风险，后果自负。本项目的锁屏方法不写入系统分区，但不做任何保证。

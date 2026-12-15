@@ -14,10 +14,11 @@
 
 ## Schedule
 
-The workflow runs hourly at :23 from 12 to 19 UTC, i.e. 14:23–21:23 Finnish time in winter
-and one hour later in summer. GitHub delays scheduled runs under load and sometimes drops
-them (observed: only one run a day, about two hours late, with four scheduled slots), so the
-schedule has many slots at an unpopular minute; every run renders the full set. The Kindle starts looking for tomorrow's images at 18:00.
+An external timer starts the workflow through the `workflow_dispatch` API: at 16:30 Finnish
+time it always renders; at 17:30, 19:00, 21:00 and 06:30 the next morning it first checks the
+published `frames/manifest.txt` and renders only if images are missing. The workflow has no
+GitHub `schedule:`, because GitHub delayed scheduled runs by hours and dropped most of them.
+Details and measurements: [update-strategy.md](update-strategy.md). The Kindle starts looking for tomorrow's images at 18:00.
 If it was not used in the evening, the first wake-up on Wi-Fi the next day finds the current
 hour's image missing and downloads it (the site still holds today's images from the previous
 afternoon's run).

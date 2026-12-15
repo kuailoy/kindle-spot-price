@@ -1,16 +1,20 @@
 name: Update price image
 
+# No `schedule:` on purpose. GitHub delayed scheduled runs by up to 15 hours and
+# dropped most of them, and it disables scheduled workflows after 60 days without
+# repository activity. An external timer calls the workflow_dispatch API instead
+# (Finnish time, see docs/update-strategy.md):
+#   16:30                        force=true   main run, always renders
+#   17:30, 19:00, 21:00, 06:30   force=false  check first, render only if images are missing
 on:
-  schedule:
-    # Tomorrow's prices are published around 14:00 Finnish time.
-    # GitHub delays scheduled runs under load and sometimes drops them, so run
-    # every hour in the afternoon/evening, at an unpopular minute (not :00/:05).
-    # Cron uses UTC: 12-19 UTC = 14:23-21:23 in winter (EET), 15:23-22:23 in summer.
-    # Every run renders the full set, so extra runs are harmless.
-    - cron: "23 12-19 * * *"
-  workflow_dispatch:        # "Run workflow" button for manual runs
+  workflow_dispatch:        # "Run workflow" button and the external timer
+    inputs:
+      force:
+        description: "Render even if the published images are up to date"
+        type: boolean
+        default: true       # button and 16:30 main run render; the checks send false
   push:
-    branches: [main]
+    branches: [main]        # code or design changes: always render
 
 permissions:
   contents: read
@@ -22,7 +26,33 @@ concurrency:
   cancel-in-progress: false   # never stop a deployment halfway
 
 jobs:
+  # Is a render needed? The published frames/manifest.txt is the state:
+  # once today's and (from 16:30) tomorrow's frames are online, check
+  # triggers stop here and nothing is rendered or deployed again.
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      needed: ${{ steps.check.outputs.needed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          FORCE: ${{ inputs.force }}
+          PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          if [ "$EVENT" = "push" ] || [ "$FORCE" = "true" ]; then
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+            echo "forced render ($EVENT)"
+          else
+            # writes needed=true/false to $GITHUB_OUTPUT; exit code 1 just means "render"
+            python3 render/check_frames.py --url "$PAGES_URL" || true
+          fi
+
   build:
+    needs: check
+    if: needs.check.outputs.needed == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -21,7 +21,8 @@ Kindle Paperwhite 3, while still reading normally in the stock Kindle reader.
 ```
 
 - **Cloud:** after tomorrow's prices are published (~14:00), a GitHub Actions job renders one
-  image per hour for today and tomorrow and publishes them on GitHub Pages. Free, no server.
+  image per hour for today and tomorrow and publishes them on GitHub Pages. An external timer
+  starts it at 16:30 and checks again later (GitHub's own cron proved too unreliable).
 - **Kindle:** a scriptlet covers the stock lock-screen folder with a bind mount (the system
   partition is never modified). While the Kindle is awake, a small updater downloads new images
   in the evening and shows the right one for the current hour, without needing Wi-Fi.
@@ -73,8 +74,8 @@ The layout went through several rounds of iteration. The ideas that shaped it:
 Prices are fixed a day ahead, so the work is split so that the Kindle almost never needs the
 network:
 
-1. **Render ahead (cloud):** every afternoon GitHub Actions renders one image per hour for
-   today and tomorrow.
+1. **Render ahead (cloud):** at 16:30 GitHub Actions renders one image per hour for today and
+   tomorrow; checks at 17:30, 19:00, 21:00 and 06:30 re-render only if images are missing.
 2. **Download once (Kindle, on Wi-Fi):** in the evening the Kindle fetches tomorrow's images
    and deletes yesterday's.
 3. **Switch offline (Kindle):** at each full hour it copies the right image into the lock screen.
@@ -84,7 +85,8 @@ network:
 
 | When (Finnish time) | What happens |
 |---|---|
-| hourly 14:23–21:23 | cloud renders today + tomorrow (one hour later in summer); GitHub may delay or skip some runs, one success is enough |
+| 16:30 | cloud renders today + tomorrow (started by an external timer) |
+| 17:30, 19:00, 21:00, 06:30 | cloud checks the published images, renders again only if some are missing |
 | after 18:00, Kindle on Wi-Fi | downloads tomorrow's images |
 | every full hour, 07–22 | lock screen switches to the new hour, even while locked |
 | 23:00–07:00 | no wake-ups (configurable in `sslive/config.txt`) |
@@ -101,6 +103,9 @@ Details, measurements and the one known limitation (the Kindle stays awake ~95 s
 3. **Actions → Update price image → Run workflow**.
 4. After a minute the site is at `https://<your-user>.github.io/kindle-spot-price/`
    (latest image: `kindle.png`, hourly images: `frames/`).
+5. Set up the external timer that starts the workflow every day (the workflow has no GitHub
+   schedule). On a Linux VM: [deploy/vm/README.md](deploy/vm/README.md); other hosts:
+   [docs/update-strategy.md → The external timer](docs/update-strategy.md#the-external-timer).
 
 ### 2. Kindle
 
@@ -215,8 +220,8 @@ The landscape design uses [Inter](https://rsms.me/inter/) (SIL Open Font License
 
 - Prices are Nord Pool day-ahead prices for Finland incl. VAT, without your retailer's margin or
   transmission fees, from [spot-hinta.fi](https://spot-hinta.fi). Check their terms before heavy use.
-- GitHub pauses scheduled workflows in repositories with no activity for 60 days; re-enable it
-  from the Actions tab (GitHub sends an email).
+- The workflow has no GitHub `schedule:`; without the external timer it only runs on a push
+  or the **Run workflow** button.
 - Jailbreaking is at your own risk. The lock-screen method here avoids writing to the system
   partition, but no warranty is given.
 - The idea of fetching an image and showing it as the screensaver comes from the

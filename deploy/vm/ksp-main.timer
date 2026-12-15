@@ -1,0 +1,13 @@
+[Unit]
+Description=kindle-spot-price: main render at 16:30 Finnish time
+
+[Timer]
+# Helsinki time, DST handled by systemd. force=true: always renders.
+OnCalendar=*-*-* 16:30:00 Europe/Helsinki
+AccuracySec=1s
+# missed while the VM was off: run once after it boots
+Persistent=true
+Unit=ksp-dispatch@true.service
+
+[Install]
+WantedBy=timers.target

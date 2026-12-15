@@ -1,0 +1,17 @@
+[Unit]
+Description=kindle-spot-price: rescue checks 17:30, 19:00, 21:00, 06:30 Finnish time
+
+[Timer]
+# force=false: the workflow renders only if images are missing.
+#   17:30, 19:00, 21:00  tomorrow's images still missing after the 16:30 run
+#   06:30                today's images missing (every evening run failed)
+OnCalendar=*-*-* 17:30:00 Europe/Helsinki
+OnCalendar=*-*-* 19:00:00 Europe/Helsinki
+OnCalendar=*-*-* 21:00:00 Europe/Helsinki
+OnCalendar=*-*-* 06:30:00 Europe/Helsinki
+AccuracySec=1s
+Persistent=true
+Unit=ksp-dispatch@false.service
+
+[Install]
+WantedBy=timers.target
