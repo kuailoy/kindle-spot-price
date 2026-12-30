@@ -249,11 +249,19 @@ timed_wake() {
     f="$FRAMES/$name"
     bat=$(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null)
     if [ -f "$f" ]; then
-        mkdir "$LOCK" 2>/dev/null || return 0
+        # The hourly timer wakes up together with us and may be running a tick
+        # (it can wait ~30 s for Wi-Fi, which is off now). Wait for it instead
+        # of skipping: a tick only copies the image, it does not redraw.
+        n=0
+        while ! mkdir "$LOCK" 2>/dev/null; do
+            n=$((n + 1))
+            [ $n -gt 40 ] && break                  # stuck lock: redraw anyway
+            sleep 1
+        done
         install_image "$f"
         echo "$name" > "$BASE/applied"
         eips -f -g "$f" >/dev/null 2>&1
-        rmdir "$LOCK"
+        [ $n -le 40 ] && rmdir "$LOCK"
         log "timed wake: showing $name, battery ${bat}%"
     else
         log "timed wake: $name not downloaded yet, battery ${bat}%"

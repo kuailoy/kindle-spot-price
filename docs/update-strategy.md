@@ -103,7 +103,7 @@ unlock                 outOfScreenSaver, exitingScreenSaver
 | Event | Action |
 |---|---|
 | `readyToSuspend` | write the alarm: next full hour + 30 s, or `QUIET_END:00:30` if the next hour is in the quiet hours. Re-written on every `readyToSuspend`; a suspend clears it. |
-| `wakeupFromSuspend` | if the time matches our alarm (±2 min): copy the hour's frame into the slots and redraw with `eips -f -g` (~1 s). Otherwise the user woke it up: nothing special. |
+| `wakeupFromSuspend` | if the time matches our alarm (±2 min): copy the hour's frame into the slots and redraw with `eips -f -g` (~1 s). Otherwise the user woke it up: nothing special. The hourly timer loop wakes up at the same moment and may hold the lock for ~30 s (after 18:00 it waits for Wi-Fi, which is off); the redraw waits for it (max 40 s) rather than being skipped. |
 | `outOfScreenSaver` | normal update (download if needed, switch) |
 
 The device then goes back to sleep on its own; no extra code is needed for that.
